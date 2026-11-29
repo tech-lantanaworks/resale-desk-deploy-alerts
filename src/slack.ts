@@ -18,6 +18,7 @@ import {
 	getCommitUrl,
 	getDashboardUrl,
 	extractBuildError,
+	formatCommitMessage,
 } from "./helpers";
 
 // =============================================================================
@@ -96,6 +97,16 @@ function buildContextElements(event: CloudflareEvent): MrkdwnElement[] {
 	return elements;
 }
 
+/**
+ * Builds a section with the commit message, or null when there is none.
+ */
+function buildCommitBlock(event: CloudflareEvent): SectionBlock | null {
+	const text = formatCommitMessage(
+		event.payload?.buildTriggerMetadata?.commitMessage,
+	);
+	return text ? { type: "section", text: { type: "mrkdwn", text } } : null;
+}
+
 // =============================================================================
 // MESSAGE BUILDERS
 // =============================================================================
@@ -123,6 +134,9 @@ function buildSuccessMessage(
 		buildSectionBlock(`✅  *${title}*\n*${workerName}*`, buttonText, buttonUrl),
 	];
 
+	const commitBlock = buildCommitBlock(event);
+	if (commitBlock) blocks.push(commitBlock);
+
 	const contextElements = buildContextElements(event);
 	if (contextElements.length > 0) {
 		blocks.push(buildContextBlock(contextElements));
@@ -147,6 +161,9 @@ function buildFailureMessage(
 			"danger",
 		),
 	];
+
+	const commitBlock = buildCommitBlock(event);
+	if (commitBlock) blocks.push(commitBlock);
 
 	const contextElements = buildContextElements(event);
 	if (contextElements.length > 0) {
@@ -173,6 +190,9 @@ function buildCancelledMessage(event: CloudflareEvent): SlackPayload {
 			dashUrl,
 		),
 	];
+
+	const commitBlock = buildCommitBlock(event);
+	if (commitBlock) blocks.push(commitBlock);
 
 	const contextElements = buildContextElements(event);
 	if (contextElements.length > 0) {

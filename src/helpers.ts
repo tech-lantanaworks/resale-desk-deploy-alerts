@@ -194,3 +194,30 @@ export function extractBuildError(logs: string[]): string {
 function truncate(str: string, maxLength: number): string {
 	return str.length > maxLength ? str.substring(0, maxLength) + "..." : str;
 }
+
+/** Max body lines shown under the commit title */
+const COMMIT_BODY_LINES = 5;
+
+/** Trailer lines that add noise in Slack (Co-Authored-By, Signed-off-by, ...) */
+const TRAILER = /^(co-authored-by|signed-off-by|claude-session):/i;
+
+/**
+ * Formats a commit message for Slack: first line in bold, then up to
+ * COMMIT_BODY_LINES non-empty body lines. Trailers are dropped and
+ * Slack control characters (&, <, >) are escaped.
+ */
+export function formatCommitMessage(message?: string): string | null {
+	const escape = (s: string) =>
+		s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+	const lines = (message ?? "")
+		.split("\n")
+		.map((l) => l.trim())
+		.filter((l) => l && !TRAILER.test(l))
+		.map((l) => escape(l.length > 200 ? `${l.slice(0, 200)}…` : l));
+	if (lines.length === 0) return null;
+
+	const [title, ...body] = lines;
+	const shown = body.slice(0, COMMIT_BODY_LINES);
+	if (body.length > COMMIT_BODY_LINES) shown.push("…");
+	return [`*${title}*`, ...shown].join("\n");
+}

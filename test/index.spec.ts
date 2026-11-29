@@ -1,13 +1,41 @@
 import { env, createMessageBatch } from "cloudflare:test";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import worker, { type CloudflareEvent } from "../src/index";
-import { extractBuildError } from "../src/helpers";
+import { extractBuildError, formatCommitMessage } from "../src/helpers";
 
 // =============================================================================
 // UNIT TESTS: Helper Functions
 // =============================================================================
 
 describe("Helper Functions", () => {
+	describe("formatCommitMessage", () => {
+		it("shows bold title plus body lines and drops trailers", () => {
+			const msg = [
+				"연속 촬영 일괄 등록, v0.5.2",
+				"",
+				"앨범에서 골라 한 번에 등록",
+				"",
+				"Co-Authored-By: Claude <noreply@anthropic.com>",
+				"Claude-Session: https://claude.ai/code/x",
+			].join("\n");
+			expect(formatCommitMessage(msg)).toBe(
+				"*연속 촬영 일괄 등록, v0.5.2*\n앨범에서 골라 한 번에 등록",
+			);
+		});
+
+		it("caps the body at 5 lines and escapes Slack control characters", () => {
+			const msg = ["Fix <b> & co", "1", "2", "3", "4", "5", "6"].join("\n");
+			expect(formatCommitMessage(msg)).toBe(
+				"*Fix &lt;b&gt; &amp; co*\n1\n2\n3\n4\n5\n…",
+			);
+		});
+
+		it("returns null for empty or missing messages", () => {
+			expect(formatCommitMessage(undefined)).toBeNull();
+			expect(formatCommitMessage("\n  \n")).toBeNull();
+		});
+	});
+
 	describe("extractBuildError", () => {
 		it("should extract first error and ignore subsequent errors", () => {
 			const logs = [
@@ -182,6 +210,7 @@ describe("Workers Builds Notifications", () => {
 			expect(payload.blocks).toBeDefined();
 			expect(payload.blocks[0].text.text).toContain("Production Deploy");
 			expect(payload.blocks[0].text.text).toContain("test-worker");
+			expect(payload.blocks[1].text.text).toBe("*Deploy to production*");
 		});
 
 		it("should send preview deploy notification for feature branch", async () => {
