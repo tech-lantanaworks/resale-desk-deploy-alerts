@@ -50,6 +50,15 @@ export async function fetchBuildUrls(
 			return { previewUrl: buildData.result.preview_url, liveUrl: null };
 		}
 
+		// wrangler preview (Previews beta) doesn't return preview_url; read it from the build log
+		const logLines = await fetchBuildLogs(event, env);
+		const fromLog = logLines
+			.map((line) => line.match(/Preview URL:\s*(https:\/\/\S+)/)?.[1])
+			.find(Boolean);
+		if (fromLog) {
+			return { previewUrl: fromLog, liveUrl: null };
+		}
+
 		// Fall back to constructing live URL from subdomain
 		const subRes = await fetch(
 			`https://api.cloudflare.com/client/v4/accounts/${accountId}/workers/subdomain`,
