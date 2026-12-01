@@ -121,6 +121,7 @@ function buildSuccessMessage(
 	const dashUrl = getDashboardUrl(event);
 
 	const title = isProduction ? "Production Deploy" : "Preview Deploy";
+	const emoji = isProduction ? "✅" : "☑️";
 	const buttonText = isProduction
 		? liveUrl
 			? "View Worker"
@@ -131,7 +132,7 @@ function buildSuccessMessage(
 	const buttonUrl = isProduction ? liveUrl || dashUrl : previewUrl || dashUrl;
 
 	const blocks: KnownBlock[] = [
-		buildSectionBlock(`✅  *${title}*\n*${workerName}*`, buttonText, buttonUrl),
+		buildSectionBlock(`${emoji}  *${title}*\n*${workerName}*`, buttonText, buttonUrl),
 	];
 
 	const commitBlock = buildCommitBlock(event);
